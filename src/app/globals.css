@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary: #2563eb;
+  --color-primary-dark: #1e40af;
+  --color-accent: #f59e0b;
+  --color-surface: #ffffff;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+  --font-heading: "Segoe UI", system-ui, sans-serif;
+  --font-body: "Segoe UI", system-ui, sans-serif;
+  --radius: 0.75rem;
+}
+
+[data-theme="bold"] {
+  --color-surface: #0b1120;
+  --color-ink: #f1f5f9;
+  --color-muted: #94a3b8;
+  --color-line: #1e293b;
+  --radius: 1rem;
+}
+
+[data-theme="minimal"] {
+  --color-primary: #111111;
+  --color-primary-dark: #000000;
+  --color-accent: #111111;
+  --color-surface: #ffffff;
+  --color-ink: #111111;
+  --color-muted: #555555;
+  --color-line: #dddddd;
+  --radius: 0.25rem;
+}
+
+[data-mode="dark"] {
+  --color-surface: #0b1120;
+  --color-ink: #f1f5f9;
+  --color-muted: #94a3b8;
+  --color-line: #1e293b;
+}
+
+[data-mode="light"][data-theme="bold"] {
+  --color-surface: #ffffff;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-line: #e2e8f0;
+}
+
+body {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-heading);
+}
+
+.btn {
+  @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 font-semibold text-white transition hover:opacity-90 disabled:opacity-50;
+  background: var(--color-primary);
+  border-radius: var(--radius);
+}
+
+.btn-outline {
+  @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 font-semibold transition hover:opacity-80 disabled:opacity-50;
+  border: 2px solid var(--color-primary);
+  color: var(--color-primary);
+  border-radius: var(--radius);
+}
+
+.card {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+}
+
+.input {
+  @apply w-full px-3 py-2.5 outline-none;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.input:focus {
+  border-color: var(--color-primary);
+}
+
+.label {
+  @apply block text-sm font-semibold mb-1;
+}
+
+.prose-club p {
+  @apply mb-4 leading-relaxed;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

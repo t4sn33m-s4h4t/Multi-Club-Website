@@ -1,0 +1,994 @@
+// Multi Club Website database schema.
+// Local default: SQLite (zero setup). For production on Vercel, switch
+// provider to "postgresql" and set DATABASE_URL to your Neon/Supabase
+// connection string. See README.md "Deploy for free".
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String
+  email         String         @unique
+  passwordHash  String
+  role          String         @default("participant") // admin|moderator|booth|judge|participant
+  phone         String?
+  institution   String?
+  emailVerified Boolean        @default(false)
+  verifyToken   String?
+  resetToken    String?
+  resetExpires  DateTime?
+  judgeSegments String         @default("[]") // JSON array of segment ids
+  createdAt     DateTime       @default(now())
+  registrations Registration[]
+  scores        Score[]
+  bio           String   @default("")
+  skills        String   @default("[]") // JSON array of tags
+  interests     String   @default("[]") // JSON array of tags
+  showInDirectory Boolean @default(false)
+  showEmail     Boolean  @default(false)
+  showPhone     Boolean  @default(false)
+  publicProfile Boolean  @default(true)
+  classCategory String   @default("")
+  memberCode    String?  @unique
+  googleId      String?  @unique
+  points        Int      @default(0)
+  invitedById   String   @default("")
+}
+
+model Page {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  titleEn     String
+  titleBn     String   @default("")
+  bodyEn      String   @default("")
+  bodyBn      String   @default("")
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  visibility String @default("public") // public|members|admin
+  blocks    String    @default("[]") // JSON block editor content
+  status    String    @default("published") // draft|published|scheduled
+  publishAt DateTime?
+  authorId  String    @default("")
+}
+
+model MenuItem {
+  id        String @id @default(cuid())
+  labelEn   String
+  labelBn   String @default("")
+  href      String
+  sortOrder Int    @default(0)
+}
+
+model CommitteeMember {
+  id          String @id @default(cuid())
+  name        String
+  designation String @default("")
+  photoUrl    String @default("")
+  sortOrder   Int    @default(0)
+  committeeId String  @default("")
+  termLabel   String  @default("")
+  year        Int?
+  isPast      Boolean @default(false)
+  bio         String  @default("")
+}
+
+model Event {
+  id            String    @id @default(cuid())
+  titleEn       String
+  titleBn       String    @default("")
+  descriptionEn String    @default("")
+  descriptionBn String    @default("")
+  bannerUrl     String    @default("")
+  location      String    @default("")
+  startDate     DateTime?
+  endDate       DateTime?
+  published     Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  segments      Segment[]
+  venueName      String   @default("")
+  venueAddress   String   @default("")
+  venueMapUrl    String   @default("")
+  prizePool      Int      @default(0)
+  recurrence     String   @default("") // ""|weekly|monthly
+  recurrenceUntil DateTime?
+  parentEventId  String   @default("")
+  editionLabel   String   @default("")
+  editionYear    Int?
+  isEdition      Boolean  @default(false)
+  archived       Boolean  @default(false)
+}
+
+model Segment {
+  id              String         @id @default(cuid())
+  eventId         String
+  event           Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  titleEn         String
+  titleBn         String         @default("")
+  descriptionEn   String         @default("")
+  descriptionBn   String         @default("")
+  type            String         @default("solo") // solo|team
+  fee             Int            @default(0)
+  seatLimit       Int            @default(0) // 0 = unlimited
+  minTeamSize     Int            @default(1)
+  maxTeamSize     Int            @default(1)
+  deadline        DateTime?
+  customFields    String         @default("[]") // JSON [{key,label,type,required}]
+  registrationOpen Boolean       @default(true)
+  registrations   Registration[]
+  scores          Score[]
+  results         Result[]
+  scheduleItems   ScheduleItem[]
+  categoryFees      String  @default("[]") // JSON [{category,fee}]
+  allowedCategories String  @default("[]") // JSON array, empty = all
+  bundleGroup       String  @default("")
+  bundleFee         Int     @default(0)
+  accessCode        String  @default("")
+  hidden            Boolean @default(false)
+  waiverText        String  @default("")
+  submissionEnabled Boolean @default(false)
+  submissionDeadline DateTime?
+  roundsEnabled     Boolean @default(false)
+  currentRound      Int     @default(1)
+}
+
+model Registration {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  segmentId     String
+  segment       Segment      @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+  teamName      String       @default("")
+  members       String       @default("[]") // JSON array of member names
+  customAnswers String       @default("{}") // JSON object
+  couponCode    String       @default("")
+  feeDue        Int          @default(0)
+  paymentStatus String       @default("unpaid") // unpaid|pending|paid
+  entryCode     String       @unique
+  enteredAt     DateTime?
+  createdAt     DateTime     @default(now())
+  payments      Payment[]
+  certificates  Certificate[]
+  scores        Score[]
+  results       Result[]
+
+  @@index([segmentId])
+  @@index([userId])
+  category       String  @default("")
+  addons         String  @default("[]") // JSON [{addonId,name,price,qty,variant}]
+  addonsTotal    Int     @default(0)
+  ambassadorCode String  @default("")
+  round          Int     @default(1)
+  roundStatus    String  @default("active") // active|promoted|eliminated|finalist
+  waiverAccepted Boolean @default(false)
+  receiptNo      String  @default("")
+}
+
+model Coupon {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  discountPercent Int     @default(0)
+  maxUses       Int       @default(0) // 0 = unlimited
+  usedCount     Int       @default(0)
+  expiresAt     DateTime?
+  active        Boolean   @default(true)
+}
+
+model Payment {
+  id             String       @id @default(cuid())
+  registrationId String?
+  registration   Registration? @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  kind           String  @default("registration") // registration|donation|order|raffle|auction|installment|fundraising
+  refId          String  @default("")
+  userId         String  @default("")
+  payerName      String  @default("")
+  payerEmail     String  @default("")
+  transactionId  String
+  senderNumber   String       @default("")
+  amount         Int          @default(0)
+  status         String       @default("pending") // pending|verified|rejected
+  createdAt      DateTime     @default(now())
+}
+
+model ScheduleItem {
+  id        String   @id @default(cuid())
+  titleEn   String
+  titleBn   String   @default("")
+  segmentId String?
+  segment   Segment? @relation(fields: [segmentId], references: [id], onDelete: SetNull)
+  startsAt  DateTime
+  endsAt    DateTime?
+  venue     String   @default("")
+}
+
+model Result {
+  id             String        @id @default(cuid())
+  segmentId      String
+  segment        Segment       @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+  registrationId String?
+  registration   Registration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+  position       Int           @default(1)
+  winnerName     String        @default("")
+  prize          String        @default("")
+  published      Boolean       @default(false)
+  createdAt      DateTime      @default(now())
+}
+
+model Score {
+  id             String       @id @default(cuid())
+  segmentId      String
+  segment        Segment      @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+  registrationId String
+  registration   Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  judgeId        String
+  judge          User         @relation(fields: [judgeId], references: [id], onDelete: Cascade)
+  points         Float        @default(0)
+  note           String       @default("")
+  createdAt      DateTime     @default(now())
+
+  @@unique([segmentId, registrationId, judgeId])
+}
+
+model GalleryAlbum {
+  id        String         @id @default(cuid())
+  titleEn   String
+  titleBn   String         @default("")
+  coverUrl  String         @default("")
+  createdAt DateTime       @default(now())
+  images    GalleryImage[]
+}
+
+model GalleryImage {
+  id       String       @id @default(cuid())
+  albumId  String
+  album    GalleryAlbum @relation(fields: [albumId], references: [id], onDelete: Cascade)
+  imageUrl String
+  caption  String       @default("")
+}
+
+model Notice {
+  id        String    @id @default(cuid())
+  titleEn   String
+  titleBn   String    @default("")
+  bodyEn    String    @default("")
+  bodyBn    String    @default("")
+  pinned    Boolean   @default(false)
+  expiresAt DateTime?
+  published Boolean   @default(true)
+  createdAt DateTime  @default(now())
+}
+
+model BlogCategory {
+  id    String     @id @default(cuid())
+  nameEn String
+  nameBn String    @default("")
+  slug  String     @unique
+  posts BlogPost[]
+}
+
+model BlogPost {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  titleEn      String
+  titleBn      String        @default("")
+  bodyEn       String        @default("")
+  bodyBn       String        @default("")
+  coverUrl     String        @default("")
+  categoryId   String?
+  category     BlogCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  published    Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  visibility String @default("public") // public|members|admin
+  blocks    String    @default("[]") // JSON block editor content
+  status    String    @default("published") // draft|published|scheduled
+  publishAt DateTime?
+  authorId  String    @default("")
+}
+
+model Faq {
+  id         String @id @default(cuid())
+  questionEn String
+  questionBn String @default("")
+  answerEn   String @default("")
+  answerBn   String @default("")
+  sortOrder  Int    @default(0)
+}
+
+model Sponsor {
+  id       String @id @default(cuid())
+  name     String
+  logoUrl  String @default("")
+  website  String @default("")
+  tier     String @default("")
+  sortOrder Int   @default(0)
+  views  Int @default(0)
+  clicks Int @default(0)
+}
+
+model Ambassador {
+  id          String   @id @default(cuid())
+  name        String
+  email       String   @default("")
+  phone       String   @default("")
+  institution String   @default("")
+  message     String   @default("")
+  status      String   @default("pending") // pending|approved|rejected
+  createdAt   DateTime @default(now())
+  referralCode String? @unique
+  userId       String  @default("")
+}
+
+model Partner {
+  id           String   @id @default(cuid())
+  clubName     String
+  contactName  String   @default("")
+  email        String   @default("")
+  phone        String   @default("")
+  institution  String   @default("")
+  message      String   @default("")
+  status       String   @default("pending")
+  createdAt    DateTime @default(now())
+}
+
+model Certificate {
+  id             String       @id @default(cuid())
+  code           String       @unique
+  registrationId String
+  registration   Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  recipientName  String
+  segmentTitle   String       @default("")
+  issuedAt       DateTime     @default(now())
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @default("")
+  subject   String   @default("")
+  body      String   @default("")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model ActivityLog {
+  id        String   @id @default(cuid())
+  actorId   String   @default("")
+  actorName String   @default("")
+  action    String
+  detail    String   @default("")
+  createdAt DateTime @default(now())
+}
+
+model TrashItem {
+  id          String   @id @default(cuid())
+  resource    String
+  originalId  String
+  label       String   @default("")
+  data        String // JSON snapshot
+  deletedBy   String   @default("")
+  createdAt   DateTime @default(now())
+}
+
+model PageView {
+  id        String   @id @default(cuid())
+  path      String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+// ---------- Phase 2 models ----------
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  body      String   @default("")
+  href      String   @default("")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  @@index([userId, read])
+}
+
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String   @default("")
+  auth      String   @default("")
+  createdAt DateTime @default(now())
+}
+
+model EmailCampaign {
+  id            String    @id @default(cuid())
+  subject       String
+  body          String    @default("")
+  audience      String    @default("all") // all|participants|unpaid|paid|ambassadors|winners|segment:<id>|role:<role>
+  status        String    @default("draft") // draft|sent
+  recipientCount Int      @default(0)
+  scheduledAt   DateTime?
+  sentAt        DateTime?
+  createdAt     DateTime  @default(now())
+}
+
+model Submission {
+  id             String   @id @default(cuid())
+  registrationId String
+  segmentId      String
+  userId         String
+  title          String   @default("")
+  fileUrl        String   @default("")
+  linkUrl        String   @default("")
+  note           String   @default("")
+  createdAt      DateTime @default(now())
+  @@index([segmentId])
+}
+
+model Poll {
+  id          String       @id @default(cuid())
+  kind        String       @default("poll") // poll|survey|feedback|election
+  titleEn     String
+  titleBn     String       @default("")
+  description String       @default("")
+  questions   String       @default("[]") // JSON [{key,label,type,options}] for survey/feedback
+  audience    String       @default("public") // public|members
+  published   Boolean      @default(true)
+  closesAt    DateTime?
+  createdAt   DateTime     @default(now())
+  options     PollOption[]
+  votes       Vote[]
+}
+
+model PollOption {
+  id     String @id @default(cuid())
+  pollId String
+  poll   Poll   @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  label  String
+  votes  Vote[]
+}
+
+model Vote {
+  id        String      @id @default(cuid())
+  pollId    String
+  poll      Poll        @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  optionId  String?
+  option    PollOption? @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  userId    String      @default("")
+  voterKey  String      @default("") // user id or anonymous cookie key
+  answers   String      @default("{}") // JSON for survey/feedback
+  createdAt DateTime    @default(now())
+  @@unique([pollId, voterKey])
+}
+
+model Achievement {
+  id          String @id @default(cuid())
+  titleEn     String
+  titleBn     String @default("")
+  description String @default("")
+  year        Int?
+  imageUrl    String @default("")
+  sortOrder   Int    @default(0)
+}
+
+model DocumentResource {
+  id          String   @id @default(cuid())
+  titleEn     String
+  titleBn     String   @default("")
+  description String   @default("")
+  category    String   @default("General")
+  fileUrl     String   @default("")
+  visibility  String   @default("public") // public|members
+  createdAt   DateTime @default(now())
+}
+
+model MagazineIssue {
+  id          String            @id @default(cuid())
+  titleEn     String
+  titleBn     String            @default("")
+  coverUrl    String            @default("")
+  pdfUrl      String            @default("")
+  publishedAt DateTime?
+  published   Boolean           @default(true)
+  articles    MagazineArticle[]
+}
+
+model MagazineArticle {
+  id         String        @id @default(cuid())
+  issueId    String
+  issue      MagazineIssue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  titleEn    String
+  titleBn    String        @default("")
+  authorName String        @default("")
+  authorBio  String        @default("")
+  bodyEn     String        @default("")
+  bodyBn     String        @default("")
+  sortOrder  Int           @default(0)
+  blocks String @default("[]")
+}
+
+model CustomForm {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  titleEn     String
+  titleBn     String         @default("")
+  description String         @default("")
+  fields      String         @default("[]") // JSON [{key,label,type,required,options}]
+  audience    String         @default("public") // public|members
+  published   Boolean        @default(true)
+  closesAt    DateTime?
+  createdAt   DateTime       @default(now())
+  responses   FormResponse[]
+}
+
+model FormResponse {
+  id        String     @id @default(cuid())
+  formId    String
+  form      CustomForm @relation(fields: [formId], references: [id], onDelete: Cascade)
+  userId    String     @default("")
+  answers   String     @default("{}")
+  createdAt DateTime   @default(now())
+}
+
+model Opportunity {
+  id          String    @id @default(cuid())
+  kind        String    @default("opportunity") // job|internship|competition|scholarship|workshop|opportunity
+  titleEn     String
+  titleBn     String    @default("")
+  organization String   @default("")
+  description String    @default("")
+  linkUrl     String    @default("")
+  deadline    DateTime?
+  published   Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+}
+
+model DonationCampaign {
+  id          String     @id @default(cuid())
+  titleEn     String
+  titleBn     String     @default("")
+  description String     @default("")
+  imageUrl    String     @default("")
+  goalAmount  Int        @default(0)
+  raisedAmount Int       @default(0)
+  published   Boolean    @default(true)
+  closesAt    DateTime?
+  createdAt   DateTime   @default(now())
+  donations   Donation[]
+}
+
+model Donation {
+  id           String           @id @default(cuid())
+  campaignId   String
+  campaign     DonationCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  donorName    String           @default("")
+  donorEmail   String           @default("")
+  userId       String           @default("")
+  amount       Int              @default(0)
+  transactionId String          @default("")
+  senderNumber String           @default("")
+  status       String           @default("pending") // pending|verified|rejected
+  anonymous    Boolean          @default(false)
+  createdAt    DateTime         @default(now())
+}
+
+model FundraisingPage {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  ownerUserId  String   @default("")
+  ownerName    String   @default("")
+  titleEn      String
+  titleBn      String   @default("")
+  description  String   @default("")
+  goalAmount   Int      @default(0)
+  raisedAmount Int      @default(0)
+  campaignId   String   @default("")
+  published    Boolean  @default(true)
+  createdAt    DateTime @default(now())
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  nameEn      String
+  nameBn      String   @default("")
+  description String   @default("")
+  imageUrl    String   @default("")
+  price       Int      @default(0)
+  variants    String   @default("[]") // JSON [{name,stock}]
+  stock       Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model Order {
+  id            String   @id @default(cuid())
+  userId        String   @default("")
+  buyerName     String   @default("")
+  buyerEmail    String   @default("")
+  buyerPhone    String   @default("")
+  items         String   @default("[]") // JSON [{productId,name,variant,price,qty}]
+  total         Int      @default(0)
+  transactionId String   @default("")
+  senderNumber  String   @default("")
+  status        String   @default("pending") // pending|verified|rejected|delivered|cancelled
+  createdAt     DateTime @default(now())
+}
+
+model InstallmentPlan {
+  id             String        @id @default(cuid())
+  registrationId String        @default("")
+  userId         String
+  totalAmount    Int           @default(0)
+  parts          Int           @default(2)
+  status         String        @default("active") // active|completed|cancelled
+  createdAt      DateTime      @default(now())
+  installments   Installment[]
+}
+
+model Installment {
+  id            String          @id @default(cuid())
+  planId        String
+  plan          InstallmentPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  seq           Int             @default(1)
+  amount        Int             @default(0)
+  dueDate       DateTime?
+  transactionId String          @default("")
+  senderNumber  String          @default("")
+  status        String          @default("due") // due|pending|verified|rejected
+  paidAt        DateTime?
+}
+
+model BudgetEntry {
+  id          String   @id @default(cuid())
+  kind        String   @default("expense") // income|expense
+  category    String   @default("General")
+  title       String
+  amount      Int      @default(0)
+  note        String   @default("")
+  entryDate   DateTime @default(now())
+  createdBy   String   @default("")
+  createdAt   DateTime @default(now())
+}
+
+model BudgetRequest {
+  id          String   @id @default(cuid())
+  requesterId String   @default("")
+  requesterName String @default("")
+  title       String
+  amount      Int      @default(0)
+  reason      String   @default("")
+  status      String   @default("pending") // pending|approved|rejected
+  decidedBy   String   @default("")
+  createdAt   DateTime @default(now())
+}
+
+model Raffle {
+  id          String         @id @default(cuid())
+  titleEn     String
+  titleBn     String         @default("")
+  description String         @default("")
+  prize       String         @default("")
+  ticketPrice Int            @default(0)
+  drawAt      DateTime?
+  status      String         @default("open") // open|drawn|closed
+  winnerTicketId String      @default("")
+  winnerName  String         @default("")
+  published   Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  tickets     RaffleTicket[]
+}
+
+model RaffleTicket {
+  id            String   @id @default(cuid())
+  raffleId      String
+  raffle        Raffle   @relation(fields: [raffleId], references: [id], onDelete: Cascade)
+  userId        String   @default("")
+  buyerName     String   @default("")
+  buyerEmail    String   @default("")
+  code          String   @unique
+  transactionId String   @default("")
+  senderNumber  String   @default("")
+  status        String   @default("pending") // pending|verified|rejected
+  createdAt     DateTime @default(now())
+}
+
+model Auction {
+  id          String       @id @default(cuid())
+  titleEn     String
+  titleBn     String       @default("")
+  description String       @default("")
+  imageUrl    String       @default("")
+  startPrice  Int          @default(0)
+  currentBid  Int          @default(0)
+  closesAt    DateTime?
+  status      String       @default("open") // open|closed|paid
+  winnerUserId String      @default("")
+  winnerName  String       @default("")
+  published   Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  bids        AuctionBid[]
+}
+
+model AuctionBid {
+  id        String   @id @default(cuid())
+  auctionId String
+  auction   Auction  @relation(fields: [auctionId], references: [id], onDelete: Cascade)
+  userId    String   @default("")
+  bidderName String  @default("")
+  amount    Int      @default(0)
+  transactionId String @default("")
+  status    String   @default("active") // active|winner|paid|rejected
+  createdAt DateTime @default(now())
+}
+
+model ForumCategory {
+  id          String        @id @default(cuid())
+  nameEn      String
+  nameBn      String        @default("")
+  description String        @default("")
+  visibility  String        @default("members") // public|members
+  sortOrder   Int           @default(0)
+  threads     ForumThread[]
+}
+
+model ForumThread {
+  id         String        @id @default(cuid())
+  categoryId String
+  category   ForumCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  authorId   String
+  authorName String        @default("")
+  title      String
+  pinned     Boolean       @default(false)
+  locked     Boolean       @default(false)
+  createdAt  DateTime      @default(now())
+  posts      ForumPost[]
+}
+
+model ForumPost {
+  id         String      @id @default(cuid())
+  threadId   String
+  thread     ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  authorId   String
+  authorName String      @default("")
+  body       String      @default("")
+  createdAt  DateTime    @default(now())
+}
+
+model Group {
+  id          String        @id @default(cuid())
+  name        String
+  description String        @default("")
+  privacy     String        @default("private") // public|private
+  createdBy   String        @default("")
+  createdAt   DateTime      @default(now())
+  members     GroupMember[]
+}
+
+model GroupMember {
+  id       String   @id @default(cuid())
+  groupId  String
+  group    Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  userId   String
+  role     String   @default("member") // owner|moderator|member
+  status   String   @default("active") // active|pending
+  joinedAt DateTime @default(now())
+  @@unique([groupId, userId])
+}
+
+model DirectMessage {
+  id         String   @id @default(cuid())
+  senderId   String
+  receiverId String
+  body       String   @default("")
+  read       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  @@index([receiverId, read])
+  @@index([senderId])
+}
+
+model Facility {
+  id          String    @id @default(cuid())
+  name        String
+  kind        String    @default("room") // room|equipment|field|hall
+  description String    @default("")
+  capacity    Int       @default(0)
+  published   Boolean   @default(true)
+  bookings    Booking[]
+}
+
+model Booking {
+  id         String   @id @default(cuid())
+  facilityId String
+  facility   Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  userId     String
+  userName   String   @default("")
+  title      String   @default("")
+  startsAt   DateTime
+  endsAt     DateTime
+  status     String   @default("confirmed") // confirmed|cancelled|pending
+  createdAt  DateTime @default(now())
+  @@index([facilityId, startsAt])
+}
+
+model Contact {
+  id        String        @id @default(cuid())
+  name      String
+  email     String        @default("")
+  phone     String        @default("")
+  organization String     @default("")
+  tags      String        @default("[]") // JSON array
+  source    String        @default("manual")
+  createdAt DateTime      @default(now())
+  notes     ContactNote[]
+}
+
+model ContactNote {
+  id        String   @id @default(cuid())
+  contactId String
+  contact   Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  authorName String  @default("")
+  body      String   @default("")
+  createdAt DateTime @default(now())
+}
+
+model InviteLink {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  label     String    @default("")
+  role      String    @default("participant")
+  maxUses   Int       @default(0) // 0 = unlimited
+  usedCount Int       @default(0)
+  expiresAt DateTime?
+  active    Boolean   @default(true)
+  createdBy String    @default("")
+  createdAt DateTime  @default(now())
+}
+
+model Committee {
+  id          String   @id @default(cuid())
+  nameEn      String
+  nameBn      String   @default("")
+  description String   @default("")
+  parentId    String   @default("") // sub-committee of
+  termLabel   String   @default("")
+  sortOrder   Int      @default(0)
+}
+
+model LiveUpdate {
+  id        String   @id @default(cuid())
+  eventId   String   @default("")
+  title     String
+  body      String   @default("")
+  createdBy String   @default("")
+  createdAt DateTime @default(now())
+}
+
+model SegmentAddon {
+  id        String  @id @default(cuid())
+  segmentId String  @default("") // empty = all segments of event/all
+  eventId   String  @default("")
+  nameEn    String
+  nameBn    String  @default("")
+  price     Int     @default(0)
+  variants  String  @default("[]") // JSON array of variant names e.g. sizes
+  stock     Int     @default(0) // 0 = unlimited
+  active    Boolean @default(true)
+}
+
+model DebateTournament {
+  id          String         @id @default(cuid())
+  titleEn     String
+  titleBn     String         @default("")
+  description String         @default("")
+  published   Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  teams       DebateTeam[]
+  rounds      DebateRound[]
+}
+
+model DebateTeam {
+  id           String           @id @default(cuid())
+  tournamentId String
+  tournament   DebateTournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  name         String
+  institution  String           @default("")
+  members      String           @default("[]") // JSON names
+  wins         Int              @default(0)
+  points       Float            @default(0)
+  speakerPoints Float           @default(0)
+}
+
+model DebateRound {
+  id           String           @id @default(cuid())
+  tournamentId String
+  tournament   DebateTournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  name         String
+  motion       String           @default("")
+  sortOrder    Int              @default(0)
+  ballots      DebateBallot[]
+}
+
+model DebateBallot {
+  id          String      @id @default(cuid())
+  roundId     String
+  round       DebateRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  govTeamId   String
+  oppTeamId   String
+  winnerTeamId String     @default("")
+  govPoints   Float       @default(0)
+  oppPoints   Float       @default(0)
+  judgeName   String      @default("")
+  note        String      @default("")
+  createdAt   DateTime    @default(now())
+}
+
+model ClubDirectoryEntry {
+  id          String   @id @default(cuid())
+  clubName    String
+  category    String   @default("")
+  description String   @default("")
+  logoUrl     String   @default("")
+  websiteUrl  String   @default("")
+  contactEmail String  @default("")
+  sortOrder   Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model MediaItem {
+  id        String   @id @default(cuid())
+  url       String
+  filename  String   @default("")
+  altText   String   @default("")
+  caption   String   @default("")
+  mimeType  String   @default("")
+  sizeBytes Int      @default(0)
+  uploadedBy String  @default("")
+  createdAt DateTime @default(now())
+}
+
+model Revision {
+  id         String   @id @default(cuid())
+  entityType String   // page|blogPost|magazineArticle
+  entityId   String
+  title      String   @default("")
+  body       String   @default("")
+  blocks     String   @default("[]")
+  authorName String   @default("")
+  createdAt  DateTime @default(now())
+  @@index([entityType, entityId])
+}
+
+model Comment {
+  id         String   @id @default(cuid())
+  targetType String   // blogPost|page
+  targetId   String
+  authorId   String   @default("")
+  authorName String   @default("")
+  authorEmail String  @default("")
+  body       String   @default("")
+  status     String   @default("pending") // pending|approved|spam|trash
+  createdAt  DateTime @default(now())
+  @@index([targetType, targetId, status])
+}
+
+model Widget {
+  id        String @id @default(cuid())
+  area      String // footer1|footer2|footer3|sidebar
+  kind      String // recentPosts|upcomingEvents|notices|sponsors|search|text|html
+  title     String @default("")
+  content   String @default("")
+  sortOrder Int    @default(0)
+  active    Boolean @default(true)
+}
