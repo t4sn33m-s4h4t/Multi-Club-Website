@@ -16,9 +16,13 @@ clubs, social clubs, and more.
   name, logo, club type preset, theme, colors, language, admin
   account, email setup, image storage, sample demo content. Locks
   permanently after setup.
-- **3 themes** (Classic, Bold, Minimal), club colors, visitor
-  dark/light toggle, fully responsive, installable as a phone app
-  (PWA).
+- **4 themes** (Classic, Bold, Minimal, Festival), club colors,
+  visitor dark/light toggle, fully responsive, installable as a
+  phone app (PWA). Festival is a dark monochrome festival look:
+  spotlight hero, condensed display type, silver gradient
+  headings, animated gradient cards, pill buttons, a marquee
+  strip and a hanging-tag countdown to the next event, applied
+  consistently across every public module page.
 - **English and Bangla**: full interface in both languages, visitor
   switcher, and bilingual content fields for pages, events, notices,
   and blog posts.

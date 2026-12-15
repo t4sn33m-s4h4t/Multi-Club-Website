@@ -99,7 +99,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             labels={labels}
           />
         )}
-        <main className="mx-auto w-full max-w-6xl px-4">{children}</main>
+        <main
+          className={`mx-auto w-full max-w-6xl px-4 ${
+            pathname.startsWith("/admin") || pathname.startsWith("/setup")
+              ? "app-main"
+              : "site-main"
+          }`}
+        >
+          {children}
+        </main>
         {settings.setupComplete && isFeatureOn(settings, "widgets") && (
           <div className="no-print mx-auto grid w-full max-w-6xl gap-8 px-4 pt-12 sm:grid-cols-3">
             <WidgetArea area="footer1" />

@@ -41,6 +41,16 @@ const THEMES: ThemeDef[] = [
     radius: "4px",
     defaults: { colorPrimary: "#111111", colorAccent: "#111111", fontFamily: "" },
   },
+  {
+    key: "festival",
+    label: "Festival",
+    description:
+      "Dark monochrome festival look: spotlight hero, display type, animated gradient cards, hanging countdown tags and a marquee strip.",
+    surface: "#10101a",
+    ink: "#f2f2f7",
+    radius: "20px",
+    defaults: { colorPrimary: "#9797a9", colorAccent: "#d4d4de", fontFamily: "" },
+  },
 ];
 
 export default function ThemesPage() {
@@ -107,7 +117,7 @@ export default function ThemesPage() {
       </p>
       {message && <p className="mt-3 text-sm font-medium">{message}</p>}
 
-      <div className="mt-6 grid gap-5 md:grid-cols-3">
+      <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         {THEMES.map((theme) => {
           const saved = savedFor(theme);
           const isActive = active === theme.key;

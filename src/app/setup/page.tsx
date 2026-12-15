@@ -16,6 +16,7 @@ const THEMES = [
   ["classic", "Classic", "Clean light design, blue accent"],
   ["bold", "Bold", "Dark design, strong colors"],
   ["minimal", "Minimal", "Simple black and white"],
+  ["festival", "Festival", "Dark spotlight hero, animated cards and countdown"],
 ];
 
 export default function SetupPage() {
@@ -33,7 +34,13 @@ export default function SetupPage() {
   });
 
   const set = (key: string, value: string | boolean) =>
-    setForm((f) => ({ ...f, [key]: value }));
+    setForm((f) => ({
+      ...f,
+      [key]: value,
+      ...(key === "theme" && value === "festival"
+        ? { colorPrimary: "#9797a9", colorAccent: "#d4d4de" }
+        : {}),
+    }));
 
   async function finish() {
     setBusy(true);

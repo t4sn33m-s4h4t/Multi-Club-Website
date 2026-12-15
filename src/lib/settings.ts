@@ -6,7 +6,7 @@ export interface SiteSettings {
   tagline: string;
   logoUrl: string;
   clubType: string;
-  theme: string; // classic|bold|minimal
+  theme: string; // classic|bold|minimal|festival
   colorPrimary: string;
   colorAccent: string;
   language: string; // en|bn

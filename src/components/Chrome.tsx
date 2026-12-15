@@ -58,7 +58,7 @@ export function Header({
   }
 
   return (
-    <header className="no-print sticky top-0 z-40 border-b" style={{ borderColor: "var(--color-line)", background: "var(--color-surface)" }}>
+    <header className="site-header no-print sticky top-0 z-40 border-b" style={{ borderColor: "var(--color-line)", background: "var(--color-surface)" }}>
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
         <Link href="/" className="flex items-center gap-2 font-bold text-lg">
           {logoUrl ? (
@@ -69,12 +69,12 @@ export function Header({
               {clubName.charAt(0).toUpperCase()}
             </span>
           )}
-          <span>{clubName}</span>
+          <span className="brand-name">{clubName}</span>
         </Link>
 
         <nav className="hidden items-center gap-4 lg:flex">
           {menu.map((item) => (
-            <Link key={item.href + item.label} href={item.href} className="text-sm font-medium hover:opacity-70">
+            <Link key={item.href + item.label} href={item.href} className="nav-link text-sm font-medium hover:opacity-80">
               {item.label}
             </Link>
           ))}
@@ -150,10 +150,10 @@ export function Footer({
   labels: Record<string, string>;
 }) {
   return (
-    <footer className="no-print mt-16 border-t" style={{ borderColor: "var(--color-line)" }}>
+    <footer className="site-footer no-print mt-16 border-t" style={{ borderColor: "var(--color-line)" }}>
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3">
         <div>
-          <p className="font-bold">{clubName}</p>
+          <p className="brand-name font-bold">{clubName}</p>
           <p className="mt-1 text-sm" style={{ color: "var(--color-muted)" }}>{tagline}</p>
         </div>
         <div className="text-sm">

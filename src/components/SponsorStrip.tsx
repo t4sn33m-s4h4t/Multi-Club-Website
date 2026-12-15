@@ -38,7 +38,7 @@ export default function SponsorStrip({ sponsors }: { sponsors: SponsorItem[] }) 
 
   if (!sponsors.length) return null;
   return (
-    <section className="py-8">
+    <section className="sponsor-band py-8">
       <h2 className="text-center text-xl font-bold">Our Sponsors</h2>
       <div className="mt-5 flex flex-wrap items-end justify-center gap-8">
         {sponsors.map((s) => {

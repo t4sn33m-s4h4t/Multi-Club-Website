@@ -6,6 +6,9 @@ import { t, pick } from "@/lib/i18n";
 import { isFeatureOn } from "@/lib/features";
 import { parseJson } from "@/lib/util";
 import SponsorStrip from "@/components/SponsorStrip";
+import Reveal from "@/components/Reveal";
+import FestivalCountdown from "@/components/FestivalCountdown";
+import { SectionHeading } from "@/components/Design";
 import BlockRenderer from "@/components/BlockRenderer";
 
 export const dynamic = "force-dynamic";
@@ -42,31 +45,67 @@ export default async function HomePage() {
   return (
     <div className="flex flex-col">
       {s.sections.hero && (
-        <section className="py-16 text-center" style={{ order: ord("hero") }}>
-          {s.logoUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={s.logoUrl} alt={s.clubName} className="mx-auto mb-6 h-28 w-28 rounded-full object-cover" />
-          )}
-          <h1 className="text-4xl font-bold sm:text-5xl">{s.clubName}</h1>
-          <p className="mx-auto mt-4 max-w-2xl text-lg" style={{ color: "var(--color-muted)" }}>{s.tagline}</p>
-          <div className="mt-8 flex justify-center gap-3">
-            <Link href="/events" className="btn">{t(lang, "events")}</Link>
-            <Link href="/register" className="btn-outline">{t(lang, "registerNow")}</Link>
+        <section className="fest-hero py-16" style={{ order: ord("hero") }}>
+          <div className="fest-hero-inner">
+            {s.logoUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={s.logoUrl} alt={s.clubName} className="fest-hero-logo mx-auto mb-6 h-28 w-28 rounded-full object-cover" />
+            )}
+            <h1 className="text-4xl font-bold sm:text-5xl">{s.clubName}</h1>
+            <p className="fest-tagline mx-auto mt-4 max-w-2xl text-lg" style={{ color: "var(--color-muted)" }}>{s.tagline}</p>
+            <div className="fest-cta mt-8 flex flex-wrap justify-center gap-3">
+              <Link href="/events" className="btn">{t(lang, "events")} →</Link>
+              <Link href="/register" className="btn-outline">{t(lang, "registerNow")}</Link>
+            </div>
           </div>
+          <svg className="fest-steps" viewBox="0 0 880 120" fill="none" aria-hidden="true">
+            <polygon points="60,120 300,20 440,120" fill="currentColor" opacity="0.35" />
+            <polygon points="330,120 520,0 700,120" fill="currentColor" opacity="0.55" />
+            <polygon points="590,120 740,34 860,120" fill="currentColor" opacity="0.3" />
+          </svg>
         </section>
       )}
 
+      {s.theme === "festival" && (
+        <div className="fest-marquee" aria-hidden="true" style={{ order: ord("hero") + 0.1 }}>
+          <div className="fest-marquee-track">
+            {[0, 1].map((copy) => (
+              <div key={copy} className="flex gap-12 pr-12">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <span key={i} className="fest-marquee-item">
+                    {s.clubName} ✦ {s.tagline}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {s.theme === "festival" &&
+        s.sections.events &&
+        isFeatureOn(s, "events") &&
+        events[0]?.startDate &&
+        events[0].startDate.getTime() > now.getTime() && (
+          <div style={{ order: ord("hero") + 0.2 }}>
+            <FestivalCountdown
+              targetIso={events[0].startDate.toISOString()}
+              title={pick(lang, events[0].titleEn, events[0].titleBn)}
+            />
+          </div>
+        )}
+
       {s.sections.about && (
-        <section className="py-8" style={{ order: ord("about") }}>
-          <h2 className="text-2xl font-bold">{t(lang, "about")}</h2>
+        <Reveal style={{ order: ord("about") }}><section className="py-10">
+          <SectionHeading align="left">{t(lang, "about")}</SectionHeading>
           <p className="mt-3 max-w-3xl leading-relaxed">{pick(lang, s.aboutEn, s.aboutBn)}</p>
-        </section>
+        </section></Reveal>
       )}
 
       {s.sections.events && isFeatureOn(s, "events") && (
-        <section className="py-8" style={{ order: ord("events") }}>
+        <Reveal style={{ order: ord("events") }}><section className="py-10">
           <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold">{t(lang, "upcomingEvents")}</h2>
+            <SectionHeading align="left">{t(lang, "upcomingEvents")}</SectionHeading>
             <Link href="/events" className="font-semibold underline">{t(lang, "viewAll")}</Link>
           </div>
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -93,12 +132,12 @@ export default async function HomePage() {
             ))}
             {events.length === 0 && <p>{t(lang, "noResults")}</p>}
           </div>
-        </section>
+        </section></Reveal>
       )}
 
       {s.sections.notices && isFeatureOn(s, "notices") && notices.length > 0 && (
-        <section className="py-8" style={{ order: ord("notices") }}>
-          <h2 className="text-2xl font-bold">{t(lang, "latestNotices")}</h2>
+        <Reveal style={{ order: ord("notices") }}><section className="py-10">
+          <SectionHeading align="left">{t(lang, "latestNotices")}</SectionHeading>
           <div className="mt-5 space-y-3">
             {notices.map((notice) => (
               <div key={notice.id} className="card p-4">
@@ -112,13 +151,13 @@ export default async function HomePage() {
               </div>
             ))}
           </div>
-        </section>
+        </section></Reveal>
       )}
 
       {s.sections.blog && isFeatureOn(s, "blog") && posts.length > 0 && (
-        <section className="py-8" style={{ order: ord("blog") }}>
+        <Reveal style={{ order: ord("blog") }}><section className="py-10">
           <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold">{t(lang, "latestPosts")}</h2>
+            <SectionHeading align="left">{t(lang, "latestPosts")}</SectionHeading>
             <Link href="/blog" className="font-semibold underline">{t(lang, "viewAll")}</Link>
           </div>
           <div className="mt-5 grid gap-4 sm:grid-cols-3">
@@ -131,13 +170,13 @@ export default async function HomePage() {
               </Link>
             ))}
           </div>
-        </section>
+        </section></Reveal>
       )}
 
       {s.sections.gallery && isFeatureOn(s, "gallery") && albums.length > 0 && (
-        <section className="py-8" style={{ order: ord("gallery") }}>
+        <Reveal style={{ order: ord("gallery") }}><section className="py-10">
           <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold">{t(lang, "gallery")}</h2>
+            <SectionHeading align="left">{t(lang, "gallery")}</SectionHeading>
             <Link href="/gallery" className="font-semibold underline">{t(lang, "viewAll")}</Link>
           </div>
           <div className="mt-5 grid gap-4 sm:grid-cols-4">
@@ -151,21 +190,21 @@ export default async function HomePage() {
               </Link>
             ))}
           </div>
-        </section>
+        </section></Reveal>
       )}
 
       {s.sections.sponsors && isFeatureOn(s, "sponsors") && sponsors.length > 0 && (
-        <section className="py-8 text-center" style={{ order: ord("sponsors") }}>
-          <h2 className="text-2xl font-bold">{t(lang, "ourSponsors")}</h2>
+        <Reveal style={{ order: ord("sponsors") }}><section className="py-10 text-center">
+          <SectionHeading>{t(lang, "ourSponsors")}</SectionHeading>
           <div className="mt-5">
             <SponsorStrip sponsors={sponsors} />
           </div>
-        </section>
+        </section></Reveal>
       )}
 
       {s.sections.faq && isFeatureOn(s, "faq") && faqs.length > 0 && (
-        <section className="py-8" style={{ order: ord("faq") }}>
-          <h2 className="text-2xl font-bold">{t(lang, "faq")}</h2>
+        <Reveal style={{ order: ord("faq") }}><section className="py-10">
+          <SectionHeading align="left">{t(lang, "faq")}</SectionHeading>
           <div className="mt-5 space-y-3">
             {faqs.map((faq) => (
               <details key={faq.id} className="card p-4">
@@ -174,7 +213,7 @@ export default async function HomePage() {
               </details>
             ))}
           </div>
-        </section>
+        </section></Reveal>
       )}
     </div>
   );

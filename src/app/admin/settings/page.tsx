@@ -271,6 +271,7 @@ export default function SettingsPage() {
                     <option value="classic">Classic</option>
                     <option value="bold">Bold</option>
                     <option value="minimal">Minimal</option>
+                    <option value="festival">Festival</option>
                   </select>
                 </div>
                 <div>

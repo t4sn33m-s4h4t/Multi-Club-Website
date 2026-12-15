@@ -74,7 +74,7 @@ export default function CustomizerPage() {
     }),
     [form]
   );
-  const dark = preview.theme === "bold";
+  const dark = preview.theme === "bold" || preview.theme === "festival";
 
   function moveSection(index: number, dir: -1 | 1) {
     const target = index + dir;
@@ -169,6 +169,7 @@ export default function CustomizerPage() {
                   <option value="classic">Classic</option>
                   <option value="bold">Bold</option>
                   <option value="minimal">Minimal</option>
+                  <option value="festival">Festival</option>
                 </select>
               </div>
               <div>
